@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Roast Finder">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#3b2418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Roast Profile Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a roaster's working tool — precise, warm, no fuss
+   IDEA: the roast log sheet clipped beside the drum roaster
+   PICTURE: live bean-temp + RoR curve with drying / Maillard / development bands, and a bean drawn in its target colour
+   COLOUR and TYPE: roasted-brown band, white sheet, cherry red accent, green-bean sage; Hanken Grotesk throughout
+   LAYOUT: controls strip, then summary + curve, then milestone timeline, notes, and an origin reference table */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16100c);--ink:light-dark(#22160f,#f1e9e2);--mute:light-dark(#6d5d52,#b5a397);
+--line:light-dark(#e7ded7,#3a2c23);--panel:light-dark(#f7f3ef,#211813);
+--brown:#3b2418;--red:light-dark(#c42d26,#ef5a4f);--sage:light-dark(#7f955a,#9bb174);--tan:light-dark(#d7a86e,#c99a5f);--dev:light-dark(#8a4f2c,#b07048)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--brown);color:#f6ede5;padding-bottom:clamp(20px,3vw,36px);padding-top:calc(clamp(24px,4vw,56px) + env(safe-area-inset-top));padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right))}
+main{padding-bottom:env(safe-area-inset-bottom)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance}
+header p{margin:0;max-width:64ch;color:#d9c7b8}
+h2{font-size:24px;line-height:1.15;margin:0 0 14px;font-weight:800;text-wrap:balance}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-top:22px}
+label{display:block;font-size:13px;font-weight:600;color:#d9c7b8;margin-bottom:5px}
+select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid #6b4a36;background:#2a1910;color:#f6ede5}
+select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.seg{display:flex;border:1px solid #6b4a36;border-radius:8px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:#2a1910;color:#d9c7b8;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:#f6ede5;color:var(--brown)}
+.result{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:stretch}
+.sum{background:var(--panel);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.lvl{display:flex;gap:16px;align-items:center}
+.lvl svg{width:76px;height:96px;flex:none}
+.lvl b{display:block;font-size:clamp(28px,4vw,36px);line-height:1.05;font-weight:800}
+.lvl span{color:var(--mute);font-size:15px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:0}
+.kv div{border-top:1px solid var(--line);padding-top:8px}
+.kv dt{font-size:13px;color:var(--mute)}.kv dd{margin:0;font-size:22px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.phases{display:flex;height:12px;border-radius:6px;overflow:hidden}
+.phases i{display:block}
+.plegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
+.plegend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c);vertical-align:-1px}
+.btn{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:0 16px}
+.chartbox{display:flex;flex-direction:column;gap:8px}
+.fig{position:relative;min-height:380px;flex:1}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:13px;color:var(--mute);margin:0}
+.timeline{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.timeline li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;padding:14px 0;border-top:1px solid var(--line)}
+.timeline .t{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.timeline .t small{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-top:6px}
+.timeline h3{margin:0 0 2px;font-size:17px}.timeline p{margin:0;color:var(--mute);max-width:70ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(20px,3vw,40px)}
+.note{border-top:3px solid var(--ink);padding-top:12px}
+.note h3{margin:0 0 4px;font-size:17px}.note p{margin:0 0 8px;max-width:70ch}
+.note .cup{color:var(--red);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{min-height:40px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;padding:0 14px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
+td.sw i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:8px}
+.fine{font-size:13px;color:var(--mute);max-width:80ch}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+@media(max-width:860px){.result{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}
+.timeline li{grid-template-columns:84px minmax(0,1fr);gap:12px}.timeline .t{font-size:24px}.fig{min-height:300px}}
+@media(prefers-reduced-motion:no-preference){#bt{transition:none}.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:dr .9s ease-out forwards}@keyframes dr{to{stroke-dashoffset:0}}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Roast profile finder</h1>
+  <p>Pick an origin, varietal and process to get a starting roast plan: charge and drop temperatures, phase timing, development ratio and burner moves.</p>
+  <div class="controls">
+    <div><label for="origin">Country of origin</label><select id="origin"></select></div>
+    <div><label for="var">Varietal</label><select id="var"></select></div>
+    <div><label for="proc">Process</label><select id="proc"></select></div>
+    <div><label for="lvl">Roast level</label><select id="lvl"></select></div>
+    <div><label id="ul">Units</label><div class="seg" role="group" aria-labelledby="ul" id="unit"></div></div>
+  </div>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap result">
+  <div class="sum">
+    <div class="lvl"><svg viewBox="0 0 76 96" aria-hidden="true"><defs><radialGradient id="bg1" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="40" cy="90" rx="26" ry="4" fill="currentColor" opacity=".12"/><g transform="rotate(-18 38 46)"><ellipse id="bean" cx="38" cy="46" rx="27" ry="38" fill="#6f4227"/><ellipse cx="38" cy="46" rx="27" ry="38" fill="url(#bg1)"/><path d="M38 10c-10 14 10 26 0 36s10 24 0 36" stroke="#000" stroke-opacity=".45" stroke-width="3.5" fill="none" stroke-linecap="round"/></g></svg>
+      <div><b id="lvlName">Medium</b><span id="lvlSub"></span></div></div>
+    <dl class="kv" id="kv"></dl>
+    <div><div class="phases" id="phbar"></div>
+      <div class="plegend" id="pleg" style="margin-top:8px"></div></div>
+    <button class="btn" id="copy" type="button">Copy roast plan</button>
+  </div>
+  <div class="chartbox">
+    <h2 id="chartTitle">Target curve</h2>
+    <div class="fig"><svg id="chart" role="img" aria-label="Target bean temperature and rate of rise over time"></svg></div>
+    <p class="cap">Solid line: bean temperature. Dashed: rate of rise (right axis). Bands show drying, Maillard and development phases.</p>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Milestones and burner moves</h2>
+  <ol class="timeline" id="tl"></ol>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>Why this profile</h2>
+  <div class="two" id="notes"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Origin reference</h2>
+  <p class="fine" style="margin-top:-6px">Select a row to load that origin.</p>
+  <table class="stack"><thead><tr><th>Origin</th><th>Typical altitude</th><th>Bean density</th><th>Starting roast</th><th>Expect in the cup</th></tr></thead><tbody id="ref"></tbody></table>
+  <p class="fine" style="margin-top:22px">These are starting points for a 1–5 kg gas drum roaster with a bean probe, at about 70% of rated batch size. Probe placement, batch size and airflow shift absolute temperatures by 5–15°C, so treat the timing and ratios as the plan and calibrate temperatures to your machine. Roast, rest 2–5 days, cup, then adjust.</p>
+</div></section>
+</main>
+
+<script>
+{
+const O=[
+{n:'Ethiopia',r:'Sidama, Yirgacheffe, Guji',alt:'1,800–2,300 m',b:1.4,d:5,v:['Ethiopian landrace','74110 / 74112','Wush Wush','Gesha'],p:'washed',cup:'Jasmine, bergamot, peach; blueberry and strawberry in naturals',note:'Small, very dense beans with uneven screen sizes. Give generous heat early, then ease into first crack. Florals fade fast past medium-light.'},
+{n:'Kenya',r:'Nyeri, Kirinyaga, Murang’a',alt:'1,500–2,100 m',b:1.9,d:5,v:['SL28','SL34','Ruiru 11','Batian'],p:'washed',cup:'Blackcurrant, grapefruit, tomato-vine, syrupy body',note:'Hard, juicy coffees with bright phosphoric acidity. Keep momentum through Maillard to build sweetness that balances the acid.'},
+{n:'Rwanda',r:'Nyamasheke, Huye, Rutsiro',alt:'1,500–2,000 m',b:2,d:4,v:['Bourbon'],p:'washed',cup:'Red apple, black tea, orange, cane sugar',note:'Red Bourbon dominates. Cup a sample roast before committing a lot—potato taste defect shows up bean by bean, not as a roast fault.'},
+{n:'Burundi',r:'Kayanza, Ngozi',alt:'1,600–2,000 m',b:2,d:4,v:['Bourbon'],p:'washed',cup:'Cranberry, hibiscus, brown sugar',note:'Similar to Rwanda: dense Bourbon that rewards a medium-light roast with a clean finish.'},
+{n:'Tanzania',r:'Kilimanjaro, Mbeya, Arusha',alt:'1,400–2,000 m',b:2.4,d:4,v:['Bourbon','Kent','SL28'],p:'washed',cup:'Lemon, black tea, brown sugar',note:'Often sold as peaberry: round beans tumble evenly but are dense, so allow a slightly higher charge.'},
+{n:'Uganda',r:'Mt Elgon, Rwenzori',alt:'1,200–2,000 m',b:2.9,d:3,v:['SL14','SL28','Nyasaland','Robusta'],p:'natural',cup:'Chocolate, dried fruit, mild citrus',note:'Arabica from Mt Elgon roasts like a softer Kenya. Ugandan robusta is among the best for espresso blends.'},
+{n:'Yemen',r:'Haraz, Bani Matar',alt:'1,500–2,400 m',b:2.5,d:4,v:['Yemenia','Typica'],p:'natural',cup:'Dried fig, cardamom, cocoa, winey fruit',note:'Small, irregular naturals with fragile tips. Low charge and gentle RoR, or the smallest beans scorch while the large ones lag.'},
+{n:'Colombia',r:'Huila, Nariño, Cauca, Antioquia',alt:'1,200–2,200 m',b:2.4,d:4,v:['Castillo','Caturra','Pink Bourbon','Typica','Gesha'],p:'washed',cup:'Caramel, red apple, orange, milk chocolate',note:'A forgiving workhorse. Medium-light highlights caramel and red fruit; Nariño and Huila lots tolerate lighter roasts.'},
+{n:'Brazil',r:'Sul de Minas, Cerrado, Mogiana',alt:'800–1,300 m',b:3.4,d:2,v:['Mundo Novo','Catuai','Yellow Bourbon','Bourbon'],p:'natural',cup:'Peanut, milk chocolate, caramel, low acidity',note:'Low-density, large-screen beans. Lower charge and gentle heat through crack to avoid tipping and smoky, flat flavours.'},
+{n:'Guatemala',r:'Antigua, Huehuetenango, Acatenango',alt:'1,300–2,000 m',b:2.9,d:4,v:['Bourbon','Caturra','Catuai','Pacamara'],p:'washed',cup:'Cocoa, toffee, stone fruit, baking spice',note:'Dense and structured. A medium roast brings out cocoa and stone fruit; Huehuetenango lots can go lighter.'},
+{n:'Costa Rica',r:'Tarrazú, West Valley, Central Valley',alt:'1,200–1,900 m',b:2.4,d:4,v:['Caturra','Catuai','Villa Sarchi','Gesha'],p:'honey',cup:'Honey, apricot, citrus, clean finish',note:'Many micro-mill honeys. Their sugary mucilage browns early, so start a little cooler than a washed lot of the same density.'},
+{n:'Panama',r:'Boquete, Volcán',alt:'1,400–2,000 m',b:1.5,d:4,v:['Gesha','Caturra','Catuai','Typica'],p:'washed',cup:'Jasmine, bergamot, tropical fruit, tea-like body',note:'Gesha country. Roast light with short development to keep the florals that the price reflects.'},
+{n:'Honduras',r:'Marcala, Santa Bárbara, Copán',alt:'1,100–1,700 m',b:2.9,d:3,v:['Catuai','Parainema','Pacas','Lempira'],p:'washed',cup:'Caramel, cocoa, red apple',note:'Mid-density and sweet. Medium development keeps it round; Santa Bárbara lots carry more fruit and suit lighter roasts.'},
+{n:'El Salvador',r:'Santa Ana, Apaneca',alt:'1,000–1,800 m',b:2.8,d:3,v:['Bourbon','Pacas','Pacamara'],p:'honey',cup:'Brown sugar, plum, milk chocolate',note:'Bourbon and Pacas give sweetness; Pacamara gives big, savoury-fruity cups that need careful drying.'},
+{n:'Nicaragua',r:'Jinotega, Nueva Segovia',alt:'1,100–1,600 m',b:2.9,d:3,v:['Caturra','Catuai','Maracaturra','Java'],p:'washed',cup:'Hazelnut, chocolate, gentle citrus',note:'Balanced mid-density beans. Medium highlights nut and chocolate; Nueva Segovia lots handle medium-light.'},
+{n:'Mexico',r:'Chiapas, Oaxaca, Veracruz',alt:'900–1,700 m',b:3,d:3,v:['Typica','Bourbon','Caturra','Garnica'],p:'washed',cup:'Milk chocolate, almond, soft acidity',note:'Softer beans than Central American neighbours. Avoid a hot charge, and do not let development run long or it goes papery.'},
+{n:'Peru',r:'Cajamarca, Cusco, Puno',alt:'1,200–2,000 m',b:2.8,d:3,v:['Typica','Caturra','Bourbon','Catimor'],p:'washed',cup:'Cocoa, caramel, mild citrus',note:'Wide range in quality. High-altitude Puno and Cajamarca lots behave like dense Colombian coffee.'},
+{n:'Bolivia',r:'Caranavi, Yungas',alt:'1,400–2,300 m',b:2.4,d:4,v:['Caturra','Typica','Java'],p:'washed',cup:'Caramel, florals, citrus',note:'Dense, delicate coffees that can turn bready if underdeveloped—keep Maillard steady rather than rushed.'},
+{n:'Ecuador',r:'Loja, Pichincha',alt:'1,300–2,200 m',b:1.9,d:4,v:['Sidra','Typica','Caturra'],p:'washed',cup:'Florals, panela, red fruit',note:'Home of Sidra and Typica Mejorado. High-elevation lots suit light roasts with short development.'},
+{n:'Indonesia (Sumatra)',r:'Aceh, North Sumatra',alt:'1,100–1,600 m',b:3.9,d:2,v:['Ateng (Catimor)','Typica','Tim Tim'],p:'wethulled',cup:'Cedar, earth, dark chocolate, spice, heavy body',note:'Wet-hulled beans are irregular and higher in moisture. Long drying with gentle heat, then medium-dark for body.'},
+{n:'Papua New Guinea',r:'Eastern Highlands, Western Highlands',alt:'1,300–1,900 m',b:2.9,d:3,v:['Typica','Bourbon','Arusha'],p:'washed',cup:'Tropical fruit, cocoa, herbal',note:'Varied smallholder lots. A medium roast evens out bean-to-bean variation.'},
+{n:'India',r:'Chikmagalur, Coorg, Malabar',alt:'1,000–1,500 m',b:3.4,d:3,v:['Kent','SLN 795','Robusta'],p:'washed',cup:'Spice, dark chocolate, low acidity',note:'Monsooned Malabar is swollen and very low density: choose the Monsooned process for the gentlest profile in this app.'},
+{n:'Vietnam',r:'Central Highlands, Lâm Đồng',alt:'500–1,500 m',b:4.2,d:3,v:['Robusta','Catimor'],p:'natural',cup:'Dark chocolate, roasted grain, heavy body',note:'Mostly robusta. Roast darker to tame bitterness and build body; fine robusta from Lâm Đồng can stop at medium-dark.'},
+{n:'China (Yunnan)',r:'Pu’er, Baoshan',alt:'1,000–2,000 m',b:2.9,d:3,v:['Catimor'],p:'natural',cup:'Brown sugar, plum, black tea',note:'Mostly Catimor. Anaerobic and natural lots are common—start cooler and give fuller development.'},
+{n:'Jamaica',r:'Blue Mountains',alt:'900–1,700 m',b:3,d:3,v:['Typica'],p:'washed',cup:'Milk chocolate, nut, mild, very clean',note:'Blue Mountain Typica is prized for mildness. Medium roast with steady RoR; avoid going dark or it goes flat.'},
+{n:'Hawaiʻi (USA)',r:'Kona, Kaʻū',alt:'150–900 m',b:2.9,d:3,v:['Typica','Catuai','Yellow Bourbon'],p:'washed',cup:'Milk chocolate, macadamia, soft fruit',note:'Low elevation but cool, cloudy slopes give mid-density beans. Medium keeps the sweetness forward.'}
+];
+const V={
+'Ethiopian landrace':{d:.5,l:-.3,x:-1,note:'Thousands of local heirloom types, often mixed. Small, uneven beans crack quickly—keep development short.'},
+'74110 / 74112':{d:.5,l:-.3,x:-1,note:'JARC selections common in Sidama and Guji. Small and dense; roast like landrace.'},
+'Wush Wush':{d:.3,l:-.2,x:0,note:'Deep, jammy fruit that holds up to slightly fuller development than other Ethiopian types.'},
+'Gesha':{d:.5,l:-1,x:-2,note:'Long, delicate beans whose florals collapse past medium-light. Short development and a gently falling RoR.'},
+'SL28':{d:.7,l:0,x:0,note:'Very hard, drought-tolerant Kenyan selection. Keep energy high into first crack.'},
+'SL34':{d:.5,l:0,x:0,note:'Slightly softer than SL28 with heavier body. Treat it the same, marginally gentler.'},
+'Ruiru 11':{d:0,l:.3,x:.5,note:'Disease-resistant hybrid; less complex than SL types. A touch more development rounds it out.'},
+'Batian':{d:.3,l:.2,x:0,note:'Newer resistant Kenyan variety with SL ancestry. Roasts between SL28 and Ruiru 11.'},
+'Bourbon':{d:0,l:0,x:0,note:'Sweetness-driven benchmark variety. The baseline every other adjustment works from.'},
+'Yellow Bourbon':{d:-.4,l:.2,x:0,note:'Softer, sweeter Bourbon mutation common in Brazil. Gentle heat, medium development.'},
+'Pink Bourbon':{d:.4,l:-.5,x:-1,note:'Genetically close to Ethiopian types; fruity and floral. Roast it like a light Ethiopian.'},
+'Typica':{d:0,l:0,x:0,note:'Clean, sweet, elegant. Roasts evenly; avoid long development, which dulls it.'},
+'Caturra':{d:.3,l:0,x:0,note:'Compact Bourbon mutation with bright acidity. Responds well to a steady medium-light roast.'},
+'Catuai':{d:0,l:.2,x:0,note:'Mundo Novo × Caturra. Reliable and round; a little more development builds sweetness.'},
+'Castillo':{d:0,l:.3,x:.5,note:'Rust-resistant Colombian hybrid. Underdeveloped Castillo tastes grassy—don’t rush development.'},
+'Catimor':{d:0,l:.5,x:1,note:'Timor Hybrid lineage; can taste woody when light. Benefits from fuller development.'},
+'Ateng (Catimor)':{d:0,l:.4,x:1,note:'Sumatran Catimor types. Roast for body with fuller development.'},
+'Tim Tim':{d:0,l:.3,x:.5,note:'Sumatran Timor Hybrid. Treat like Ateng with slightly less development.'},
+'Mundo Novo':{d:-.4,l:.4,x:.5,note:'Bourbon × Sumatra cross; soft, nutty, chocolatey. Gentle heat and medium development.'},
+'Pacamara':{d:-.6,l:0,x:0,note:'Huge beans that heat unevenly. Lower charge and longer drying so heat reaches the core.'},
+'Maracaturra':{d:-.6,l:0,x:0,note:'Large-bean Maragogype × Caturra. Roast like Pacamara.'},
+'Sidra':{d:.4,l:-.5,x:-1,note:'Ecuadorian variety with Ethiopian character. Light roast, short development.'},
+'Villa Sarchi':{d:.4,l:-.2,x:0,note:'Costa Rican Bourbon dwarf mutation; bright and juicy. Slightly lighter than Caturra.'},
+'Pacas':{d:0,l:0,x:0,note:'Salvadoran Bourbon mutation. Sweet and balanced; baseline profile.'},
+'Java':{d:.2,l:-.2,x:-.5,note:'Ethiopian-derived line via Indonesia. Elongated beans with tea-like delicacy.'},
+'Kent':{d:0,l:.3,x:.5,note:'Old Indian/Tanzanian selection. Medium development brings out spice and chocolate.'},
+'SLN 795':{d:0,l:.3,x:.5,note:'Indian selection with Kent and Timor ancestry. Medium to medium-dark.'},
+'Parainema':{d:0,l:.2,x:.5,note:'Resistant Honduran variety that can surprise with fruit. Medium development.'},
+'Lempira':{d:0,l:.4,x:.5,note:'Catimor-type Honduran variety. Fuller development avoids woody notes.'},
+'Garnica':{d:0,l:.2,x:0,note:'Mexican Mundo Novo × Caturra cross. Roast like Catuai.'},
+'Arusha':{d:.2,l:0,x:0,note:'Typica-type grown in PNG and Tanzania. Roast like Typica.'},
+'SL14':{d:.3,l:0,x:0,note:'Drought-tolerant SL selection grown on Mt Elgon. Roast like SL34.'},
+'Nyasaland':{d:0,l:0,x:0,note:'Old Typica-type line in Uganda and Malawi. Roast like Typica.'},
+'Yemenia':{d:.4,l:0,x:0,note:'Yemeni landraces such as Udaini and Tufahi. Small, irregular beans—low charge, gentle RoR.'},
+'Robusta':{d:.3,l:1.4,x:2,fc:4,note:'Low sugar, high caffeine and chlorogenic acids. Roast darker for body; 10–20% in an espresso blend adds crema.'}
+};
+const P={
+washed:{n:'Washed',c:0,l:0,t:0,x:0,note:'Clean, high-clarity beans that take heat well. Standard profile.'},
+natural:{n:'Natural',c:-5,l:0,t:0,x:0,note:'Fruit sugars caramelise early and the silver skin chaffs heavily. Start about 5°C cooler and watch for scorched tips.'},
+honey:{n:'Honey / pulped natural',c:-3,l:0,t:0,x:0,note:'Residual mucilage browns early. Start a few degrees cooler than washed.'},
+anaerobic:{n:'Anaerobic / fermented',c:-6,l:-.2,t:0,x:-1,note:'Volatile fermentation aromatics burn off quickly. Cooler start, shorter development.'},
+wethulled:{n:'Wet-hulled (giling basah)',c:-5,l:.3,t:.7,x:0,note:'Higher moisture and uneven density. Longer drying phase before pushing toward crack.'},
+monsooned:{n:'Monsooned',c:-12,l:.4,t:-.3,x:0,note:'Swollen, very low-density beans. Lowest charge and gentle heat throughout.'}
+};
+const LVL=[
+{n:'Cinnamon',a:'Very light · Half City',L:.3,drop:199,agt:85,dtr:11,note:'Dropped just as first crack gets going. Light body, grainy, sharply acidic—mainly used for cupping green samples.'},
+{n:'New England',a:'Light',L:.6,drop:202,agt:80,dtr:13,note:'Early in first crack. Bright and tea-like, but sweetness is still underdeveloped; risk of grassy, sour notes.'},
+{n:'American',a:'Light-medium · Regular · Breakfast',L:.9,drop:205,agt:75,dtr:15,note:'Dropped in the middle of first crack. Clear origin acidity with some sweetness—the traditional US “regular” roast.'},
+{n:'City',a:'Medium-light',L:1.3,drop:209,agt:70,dtr:17,note:'First crack has just finished. The specialty light-roast standard: full origin character, balanced acidity.'},
+{n:'City+',a:'Medium',L:2.2,drop:213,agt:63,dtr:19,note:'A little past the end of first crack. More caramel sweetness and body while origin flavours stay clear.'},
+{n:'Full City',a:'Medium-dark',L:3.1,drop:218,agt:56,dtr:22,note:'On the verge of second crack. Chocolate and caramel lead; acidity softens. Classic espresso territory.'},
+{n:'Full City+',a:'Medium-dark',L:3.8,drop:222,agt:50,dtr:24,note:'A few snaps of second crack. Bittersweet, heavy body; roast flavours start to overtake origin.'},
+{n:'Vienna',a:'Dark · Continental',L:4.4,drop:226,agt:44,dtr:26,note:'Into second crack, light oil spots. Smoky-sweet, low acidity; origin character is mostly gone.'},
+{n:'French',a:'Very dark',L:5,drop:232,agt:35,dtr:28,note:'Well into second crack, oily surface. Smoky, bitter-sweet, thin on sugars. Watch closely—fire risk rises.'},
+{n:'Italian',a:'Darkest · Spanish',L:5.6,drop:240,agt:28,dtr:30,note:'Nearly black and oily. Burnt, charred flavours. Close to the limit before the beans carbonise—roast with care.'}
+];
+const $=id=>document.getElementById(id);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const st={o:'Ethiopia',v:'Ethiopian landrace',p:'washed',lv:'auto',u:'C'};
+try{Object.assign(st,JSON.parse(localStorage.getItem('roastfinder')||'{}'))}catch(e){}
+if(!O.find(o=>o.n===st.o))st.o='Ethiopia';if(!V[st.v])st.v='Bourbon';if(!P[st.p])st.p='washed';if(st.lv!=='auto'&&!LVL.find(l=>l.n===st.lv))st.lv='auto';
+const save=()=>{try{localStorage.setItem('roastfinder',JSON.stringify(st))}catch(e){}};
+const mmss=m=>{const s=Math.round(m*60);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const T=c=>st.u==='F'?Math.round(c*9/5+32):Math.round(c);
+const deg=c=>T(c)+'°'+st.u;
+const rate=c=>(st.u==='F'?(c*9/5).toFixed(1):c.toFixed(1))+'°/min';
+const lerp=(a,b,t)=>a+(b-a)*t;
+const shade=lv=>colour(1+LVL.indexOf(lv)/(LVL.length-1)*4);
+const recOf=x=>LVL.slice(3,9).reduce((a,b)=>Math.abs(b.L-x)<Math.abs(a.L-x)?b:a);
+function colour(L){const s=[[1,[176,122,78]],[2,[147,94,58]],[3,[112,66,39]],[4,[78,44,26]],[5,[44,25,16]]];let i=Math.min(3,Math.floor(L-1));const t=L-1-i;const a=s[i][1],b=s[i+1][1];return`rgb(${a.map((x,j)=>Math.round(lerp(x,b[j],t))).join(',')})`}
+const densName=D=>D>=4.5?'Very hard':D>=3.5?'Hard':D>=2.5?'Medium':'Soft';
+
+function calc(){
+  const o=O.find(x=>x.n===st.o),v=V[st.v],p=P[st.p];
+  const rec=recOf(o.b+v.l+p.l),lv=st.lv==='auto'?rec:LVL.find(l=>l.n===st.lv),idx=LVL.indexOf(lv);
+  const L=lv.L,D=clamp(o.d+v.d,1,5.5);
+  const charge=188+D*6+p.c,tpT=1,tp=charge*.42+6,fcT0=196+(v.fc||0);
+  const drop=Math.max(lv.drop+(v.fc||0)*.5,fcT0+3);
+  let dtr=clamp(lv.dtr+v.x+p.x,10,32);
+  const total=9+idx*.3+p.t+(D<2.5?.3:0),span=total-tpT;
+  const a=.72,f=(u,k)=>(1-(1-a*u)**k)/(1-(1-a)**k);
+  const r=(fcT0-tp)/(drop-tp);
+  // very dark targets need enough development time for a falling RoR to reach the drop temp
+  while(dtr<40&&f((total*(1-dtr/100)-tpT)/span,1.05)>r)dtr+=.5;
+  const fc=total*(1-dtr/100),uf=(fc-tpT)/span;
+  let lo=1.01,hi=12;for(let i=0;i<50;i++){const m=(lo+hi)/2;f(uf,m)<r?lo=m:hi=m}const k=(lo+hi)/2,nk=1-(1-a)**k;
+  const bt=t=>t<=tpT?tp+(charge-tp)*(1-t/tpT)**2:tp+(drop-tp)*f((t-tpT)/span,k);
+  const ror=t=>t<=tpT?0:(drop-tp)*a*k*(1-a*(t-tpT)/span)**(k-1)/nk/span;
+  const at=c=>tpT+span*(1-(1-(c-tp)/(drop-tp)*nk)**(1/k))/a;
+  const yel=at(160),sc=drop>226?at(224):null;
+  return{o,v,p,lv,rec,L,D,charge,tp,tpT,fcT0,drop,dtr,total,fc,yel,sc,bt,ror,k,agt:lv.agt};
+}
+
+function fill(){
+  $('origin').innerHTML=O.map(o=>`<option${o.n===st.o?' selected':''}>${o.n}</option>`).join('');
+  const o=O.find(x=>x.n===st.o),others=Object.keys(V).filter(k=>!o.v.includes(k)).sort();
+  $('var').innerHTML=`<optgroup label="Common in ${o.n}">${o.v.map(k=>`<option${k===st.v?' selected':''}>${k}</option>`).join('')}</optgroup><optgroup label="Other varietals">${others.map(k=>`<option${k===st.v?' selected':''}>${k}</option>`).join('')}</optgroup>`;
+  $('proc').innerHTML=Object.entries(P).map(([k,x])=>`<option value="${k}"${k===st.p?' selected':''}>${x.n}</option>`).join('');
+  const rec=recOf(o.b+V[st.v].l+P[st.p].l);
+  $('lvl').innerHTML=`<option value="auto"${st.lv==='auto'?' selected':''}>Recommended (${rec.n})</option>`+LVL.map(l=>`<option value="${l.n}"${l.n===st.lv?' selected':''}>${l.n} — ${l.a.split(' · ')[0]}</option>`).join('');
+  $('unit').innerHTML=['C','F'].map(u=>`<button type="button" data-u="${u}" aria-pressed="${u===st.u}">°${u}</button>`).join('');
+}
+
+let R;
+function render(){
+  R=calc();const lv=R.lv;
+  $('lvlName').textContent=lv.n;$('lvlSub').textContent=`${lv.a} · Agtron ≈ ${R.agt}`;
+  $('bean').setAttribute('fill',shade(lv));
+  $('chartTitle').textContent=`${st.v} from ${st.o}, ${R.p.n.toLowerCase().split(' ')[0]}, ${lv.n} roast`;
+  $('kv').innerHTML=[['Charge',deg(R.charge)],['Drop',deg(R.drop)],['Total time',mmss(R.total)],['Development',R.dtr.toFixed(0)+'%'],['First crack',mmss(R.fc)],['Bean density',densName(R.D)]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  const ph=[['Drying',R.yel,'var(--sage)'],['Maillard',R.fc-R.yel,'var(--tan)'],['Development',R.total-R.fc,'var(--dev)']];
+  $('phbar').innerHTML=ph.map(x=>`<i style="width:${x[1]/R.total*100}%;background:${x[2]}"></i>`).join('');
+  $('pleg').innerHTML=ph.map(x=>`<span style="--c:${x[2]}">${x[0]} ${Math.round(x[1]/R.total*100)}% · ${mmss(x[1])}</span>`).join('');
+  const hard=R.D>=4.5?'Hard bean: be generous with heat now—it needs energy to reach the core.':R.D<2.5?'Soft bean: hold gas back a little to avoid tipping.':'Medium density: standard heat application.';
+  const pre=Math.max(R.yel+.5,R.fc-1);
+  const steps=[
+   [0,R.charge,'Charge',`Full gas, low airflow. ${hard}`],
+   [R.tpT,R.tp,'Turning point',`Bean probe bottoms out around ${deg(R.tp)}. Leave gas high; RoR should peak soon after.`],
+   [R.yel,160,'Dry end / yellowing',`Beans turn yellow and smell of hay and bread. Drop gas to about 75% and open airflow to around half.`],
+   [pre,R.bt(pre),'Ease before crack',`Cut gas to 40–50% so the RoR keeps falling instead of flicking up at crack. Target ${rate(R.ror(R.fc))} at first crack.`],
+   [R.fc,R.fcT0,'First crack',`Gas low (around 25%), airflow wide open to clear smoke. Development begins—${mmss(R.total-R.fc)} to go.`],
+   ...(R.sc?[[R.sc,224,'Second crack',`Quieter, faster snaps and visible smoke; oils begin to surface. Keep gas minimal and stay at the drum—${mmss(R.total-R.sc)} to drop.`]]:[]),
+   [R.total,R.drop,'Drop',`Drop at ${deg(R.drop)} for ${lv.n} (${R.dtr.toFixed(0)}% development). Cool to room temperature within 4 minutes.`]
+  ];
+  $('tl').innerHTML=steps.map(s=>`<li><div class="t">${mmss(s[0])}<small>${deg(s[1])}</small></div><div><h3>${s[2]}</h3><p>${s[3]}</p></div></li>`).join('');
+  $('notes').innerHTML=`<div class="note"><h3>${R.o.n}</h3><p>${R.o.r} · ${R.o.alt}</p><p>${R.o.note}</p><p class="cup">${R.o.cup}</p><div class="chips">${R.o.v.map(k=>`<button type="button" data-v="${k}" aria-pressed="${k===st.v}">${k}</button>`).join('')}</div></div>
+  <div class="note"><h3>${st.v}</h3><p>${R.v.note}</p><h3 style="margin-top:14px">${R.p.n} process</h3><p>${R.p.note}</p><h3 style="margin-top:14px">${lv.n} roast</h3><p>${lv.note}</p>${(()=>{const d=LVL.indexOf(lv)-LVL.indexOf(R.rec);return st.lv==='auto'||Math.abs(d)<2?'':`<p class="cup">Recommended for this coffee: ${R.rec.n}. ${d>0?'At '+lv.n+', roast flavours will mask much of this origin’s character.':'At '+lv.n+', expect sharper acidity and less sweetness than this coffee can give.'}</p>`})()}</div>`;
+  $('ref').innerHTML=O.map(o=>{const l=recOf(o.b);return`<tr data-o="${o.n}"${o.n===st.o?' style="background:var(--panel)"':''}><td class="sw"><i style="background:${shade(l)}"></i><b>${o.n}</b></td><td style="white-space:nowrap">${o.alt}</td><td>${densName(o.d)}</td><td>${l.n}</td><td>${o.cup}</td></tr>`}).join('');
+  draw();save();
+}
+
+const s=$('chart');
+function draw(){
+  if(!R)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const sm=W<520,m={l:sm?36:48,r:sm?34:48,t:24,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const xmax=Math.ceil(R.total+.5),x=t=>m.l+t/xmax*iw;
+  const y0=60,y1=250,y=c=>m.t+(1-(c-y0)/(y1-y0))*ih;
+  const rmax=st.u==='F'?50:28,ry=v=>m.t+(1-v/rmax)*ih,rconv=v=>st.u==='F'?v*9/5:v;
+  let g='';
+  [[0,R.yel,'var(--sage)'],[R.yel,R.fc,'var(--tan)'],[R.fc,R.total,'var(--dev)']].forEach(b=>g+=`<rect x="${x(b[0])}" y="${m.t}" width="${x(b[1])-x(b[0])}" height="${ih}" fill="${b[2]}" opacity=".16"/>`);
+  for(let c=80;c<=240;c+=40)g+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y(c)}" y2="${y(c)}" stroke="var(--line)"/><text x="${m.l-6}" y="${y(c)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${T(c)}°</text>`;
+  const rstep=st.u==='F'?10:5;for(let v=0;v<=rmax;v+=rstep)g+=`<text x="${m.l+iw+6}" y="${ry(v)+4}" font-size="12" fill="var(--mute)">${v}</text>`;
+  for(let t=0;t<=xmax;t+=sm?2:1)g+=`<text x="${x(t)}" y="${H-m.b+18}" text-anchor="middle" font-size="12" fill="var(--mute)">${t}:00</text>`;
+  if(!sm)g+=`<text x="${m.l+iw}" y="${m.t-8}" text-anchor="end" font-size="12" fill="var(--mute)">RoR °${st.u}/min</text><text x="${m.l}" y="${m.t-8}" font-size="12" fill="var(--mute)">Bean temp °${st.u}</text>`;
+  let pb='',pr='';const n=160;
+  for(let i=0;i<=n;i++){const t=R.total*i/n;pb+=(i?'L':'M')+x(t).toFixed(1)+','+y(R.bt(t)).toFixed(1);if(t>=R.tpT+.15)pr+=(pr?'L':'M')+x(t).toFixed(1)+','+ry(rconv(R.ror(t))).toFixed(1)}
+  g+=`<path d="${pr}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 5"/>`;
+  g+=`<path class="draw" style="--len:${iw*3}" d="${pb}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>`;
+  const mk=[[R.tpT,R.tp,'TP','middle',18],[R.yel,160,'Yellow','end',-10],[R.fc,R.fcT0,'1st crack','end',-12],...(R.sc&&R.total-R.sc>.5?[[R.sc,224,'2nd','end',-12]]:[]),[R.total,R.drop,'Drop','end',-12]];
+  mk.forEach(([t,c,l,a,dy])=>{const px=x(t),py=y(c);g+=`<circle cx="${px}" cy="${py}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/><text x="${a==='end'?px-8:px}" y="${py+dy}" text-anchor="${a}" font-size="12" font-weight="600" fill="var(--ink)">${sm&&l==='1st crack'?'FC':l}</text>`});
+  s.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe(s);
+
+$('origin').addEventListener('change',e=>{st.o=e.target.value;const o=O.find(x=>x.n===st.o);if(!o.v.includes(st.v))st.v=o.v[0];st.p=o.p;fill();render()});
+$('var').addEventListener('change',e=>{st.v=e.target.value;render()});
+$('proc').addEventListener('change',e=>{st.p=e.target.value;fill();render()});
+$('lvl').addEventListener('change',e=>{st.lv=e.target.value;render()});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,tr[data-o]');if(!b)return;
+  if(b.dataset.u){st.u=b.dataset.u;fill();render()}
+  else if(b.dataset.v){st.v=b.dataset.v;fill();render()}
+  else if(b.dataset.o){st.o=b.dataset.o;const o=O.find(x=>x.n===st.o);if(!o.v.includes(st.v))st.v=o.v[0];st.p=o.p;fill();render();window.scrollTo({top:0,behavior:'smooth'})}
+  else if(b.id==='copy'){
+    const txt=[`${st.v} — ${st.o} (${R.p.n})`,`Target: ${R.lv.n} (${R.lv.a}), Agtron ≈ ${R.agt}`,`Charge ${deg(R.charge)} · Turning point ${mmss(R.tpT)} @ ${deg(R.tp)}`,`Yellow ${mmss(R.yel)} @ ${deg(160)} · First crack ${mmss(R.fc)} @ ${deg(R.fcT0)}`,`Drop ${mmss(R.total)} @ ${deg(R.drop)} · Development ${R.dtr.toFixed(0)}%`,`RoR at first crack ≈ ${rate(R.ror(R.fc))}`].join('\n');
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy roast plan',1600)}).catch(()=>{b.textContent='Copy blocked';setTimeout(()=>b.textContent='Copy roast plan',1600)});
+  }
+});
+document.addEventListener('keydown',e=>{const tr=e.target.closest&&e.target.closest('tr[data-o]');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tr.click()}});
+fill();render();
+}
+</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
